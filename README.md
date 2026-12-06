@@ -39,7 +39,3 @@ MsNITU/
 | 06 | Contact | Email, LinkedIn, CV, location, languages |
 
 
-
-All colors are CSS variables at the top of `style.css` (`--ivory`, `--sage`, `--teal`, `--navy`, …). Fonts are Fraunces
-(headings), Inter (body) and JetBrains Mono (labels), loaded from Google Fonts in the `<head>` of `index.html`.
-Animations automatically turn off for visitors who have "reduce motion" enabled.

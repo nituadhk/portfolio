@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StormWater Run-off &amp; Volume Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <style>
+/* ===================================================
+   StormWater Calculator — Nordic Water Theme
+   =================================================== */
+
+/* ---------- TOKENS ---------- */
+:root {
+  --bg:             #f0f5fa;
+  --card:           #ffffff;
+  --sidebar-bg:     #0f172a;
+  --sidebar-text:   #94a3b8;
+  --sidebar-active: #38bdf8;
+  --primary:        #0284c7;
+  --primary-hover:  #0369a1;
+  --primary-light:  #e0f2fe;
+  --teal:           #06b6d4;
+  --emerald:        #10b981;
+  --text:           #1e293b;
+  --text-sec:       #64748b;
+  --border:         #e2e8f0;
+  --error:          #ef4444;
+  --error-bg:       #fef2f2;
+  --radius:         14px;
+  --radius-sm:      8px;
+  --shadow:         0 1px 3px rgba(15,23,42,.06), 0 6px 16px rgba(15,23,42,.04);
+  --shadow-lg:      0 4px 24px rgba(15,23,42,.10);
+  --font:           'Inter', system-ui, -apple-system, sans-serif;
+  --mono:           'JetBrains Mono', ui-monospace, monospace;
+  --sidebar-w:      240px;
+  --transition:     .22s ease;
+}
+
+/* ---------- RESET ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+input, select, button, textarea { font-family: inherit; }
+img { max-width: 100%; display: block; }
+
+/* ---------- APP LAYOUT ---------- */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ---------- SIDEBAR ---------- */
+.sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--sidebar-bg);
+  display: flex;
+  flex-direction: column;
+  padding: 28px 20px 24px;
+  z-index: 100;
+  transition: transform var(--transition);
+}
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 40px;
+}
+.brand-icon {
+  width: 28px; height: 28px;
+  color: var(--sidebar-active);
+  flex-shrink: 0;
+}
+.brand-text {
+  font-size: .82rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  line-height: 1.25;
+  letter-spacing: .02em;
+}
+
+/* Step Navigation */
+.step-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+}
+.step-track {
+  position: absolute;
+  left: 17px;
+  top: 20px;
+  bottom: 20px;
+  width: 2px;
+  background: #1e293b;
+  border-radius: 2px;
+}
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+  transition: background var(--transition);
+}
+.step-item:hover { background: rgba(56,189,248,.06); }
+.step-circle {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .8rem;
+  font-weight: 600;
+  border: 2px solid #334155;
+  color: #64748b;
+  background: var(--sidebar-bg);
+  flex-shrink: 0;
+  transition: border-color var(--transition), color var(--transition), background var(--transition);
+}
+.step-label {
+  font-size: .82rem;
+  font-weight: 500;
+  color: var(--sidebar-text);
+  transition: color var(--transition);
+}
+.step-item.active .step-circle {
+  border-color: var(--sidebar-active);
+  color: #fff;
+  background: var(--primary);
+}
+.step-item.active .step-label { color: #e2e8f0; }
+.step-item.completed .step-circle {
+  border-color: var(--emerald);
+  color: #fff;
+  background: var(--emerald);
+}
+.step-item.completed .step-label { color: #94a3b8; }
+
+/* Sidebar Progress */
+.sidebar-progress {
+  margin-top: auto;
+  padding-top: 20px;
+}
+.progress-label {
+  font-size: .72rem;
+  color: var(--sidebar-text);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-weight: 600;
+}
+.progress-track {
+  height: 6px;
+  background: #1e293b;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--teal));
+  border-radius: 6px;
+  transition: width .4s ease;
+}
+
+/* ---------- MOBILE BAR ---------- */
+.mobile-bar {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 52px;
+  background: var(--sidebar-bg);
+  z-index: 110;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+}
+.hamburger {
+  width: 28px; height: 22px;
+  background: none; border: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  padding: 0;
+}
+.hamburger span {
+  display: block;
+  width: 100%;
+  height: 2px;
+  background: #e2e8f0;
+  border-radius: 2px;
+  transition: var(--transition);
+}
+.mobile-title {
+  flex: 1;
+  color: #e2e8f0;
+  font-size: .85rem;
+  font-weight: 600;
+}
+.mobile-step {
+  color: var(--sidebar-active);
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+/* ---------- MAIN CONTENT ---------- */
+/* main-content spans the full remaining width beside the fixed sidebar;
+   content-wrap is the centered, proportioned column that holds the actual
+   calculator so the layout reads balanced on wide screens instead of
+   hugging the left edge. */
+.main-content {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  min-height: 100vh;
+  padding: 40px 48px 60px;
+  display: flex;
+  justify-content: center;
+}
+.content-wrap {
+  width: 100%;
+  max-width: 720px;
+}
+
+/* ---------- HEADER ---------- */
+.app-header {
+  margin-bottom: 32px;
+  animation: fadeSlide .6s ease both;
+}
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(-14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.header-title {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+  letter-spacing: -.01em;
+}
+.header-desc {
+  margin-top: 8px;
+  font-size: .92rem;
+  color: var(--text-sec);
+  line-height: 1.6;
+  max-width: 600px;
+}
+
+/* ---------- STEP PANELS ---------- */
+.step {
+  display: none;
+  animation: stepIn .35s ease both;
+}
+.step.active { display: block; }
+@keyframes stepIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.step-header { margin-bottom: 20px; }
+.step-header h2 {
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.step-subtitle {
+  margin-top: 4px;
+  font-size: .85rem;
+  color: var(--text-sec);
+  line-height: 1.5;
+}
+
+/* ---------- CARDS ---------- */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px 28px;
+  margin-bottom: 18px;
+  transition: box-shadow var(--transition);
+}
+.card:hover { box-shadow: var(--shadow-lg); }
+.card h3 {
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 14px;
+}
+.card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.card-title-row h3 { margin-bottom: 0; }
+.accent-text { color: var(--primary); font-weight: 700; }
+
+/* ---------- PILL BUTTON ---------- */
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: .7rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 50px;
+  background: var(--bg);
+  color: var(--primary);
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pill-btn:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+
+/* ---------- SOIL GROUP SELECTOR ---------- */
+.soil-group-selector {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.soil-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), transform .15s ease;
+}
+.soil-btn:hover {
+  border-color: #93c5fd;
+  transform: translateY(-2px);
+}
+.soil-btn.selected {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+.soil-letter {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+.soil-hint {
+  font-size: .65rem;
+  color: var(--text-sec);
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* ---------- TOGGLE SWITCH ---------- */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.toggle-label {
+  font-size: .78rem;
+  color: var(--text-sec);
+  font-weight: 500;
+}
+.toggle-switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  cursor: pointer;
+}
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: #cbd5e1;
+  border-radius: 24px;
+  transition: background var(--transition);
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform var(--transition);
+}
+.toggle-switch input:checked + .toggle-slider { background: var(--primary); }
+.toggle-switch input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+/* ---------- CN GRID ---------- */
+.cn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+.cn-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  background: var(--bg);
+  transition: border-color var(--transition);
+}
+.cn-name-label, .cn-val-label {
+  display: block;
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--text-sec);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 4px;
+}
+.cn-val-label { margin-top: 10px; }
+.cn-name-input, .cn-val-input {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: .88rem;
+  color: var(--text);
+  background: #fff;
+  transition: border-color var(--transition), background var(--transition);
+  outline: none;
+}
+.cn-name-input:disabled, .cn-val-input:disabled {
+  background: #f8fafc;
+  color: var(--text);
+  cursor: default;
+}
+.cn-name-input:focus, .cn-val-input:focus {
+  border-color: var(--primary);
+}
+.cn-val-input.invalid { border-color: var(--error); background: var(--error-bg); }
+
+/* ---------- INPUTS GENERAL ---------- */
+.input-unit-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-unit {
+  position: absolute;
+  right: 12px;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--text-sec);
+  pointer-events: none;
+}
+.pct-input, .precip-input, .area-input {
+  width: 100%;
+  padding: 10px 40px 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: .92rem;
+  color: var(--text);
+  background: #fff;
+  outline: none;
+  transition: border-color var(--transition);
+}
+.pct-input:focus, .precip-input:focus, .area-input:focus {
+  border-color: var(--primary);
+}
+.pct-input.invalid, .precip-input.invalid, .area-input.invalid {
+  border-color: var(--error);
+}
+
+/* ---------- FIELD ERRORS ---------- */
+.field-error {
+  display: block;
+  font-size: .76rem;
+  color: var(--error);
+  min-height: 18px;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+/* ---------- STEP 2: PCT ROWS & GAUGE ---------- */
+.pct-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pct-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pct-label {
+  width: 110px;
+  font-size: .85rem;
+  font-weight: 500;
+  color: var(--text);
+  flex-shrink: 0;
+}
+.pct-row .input-unit-wrap { flex: 1; max-width: 200px; }
+
+.gauge-wrap { margin-bottom: 18px; }
+.gauge-bar {
+  display: flex;
+  height: 16px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+.gauge-seg {
+  height: 100%;
+  transition: width .3s ease;
+  min-width: 0;
+}
+#gaugeLawn   { background: #4ade80; }
+#gaugeImp    { background: #64748b; }
+#gaugeForest { background: #059669; }
+#gaugeOther  { background: #f59e0b; }
+.gauge-status {
+  text-align: right;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--text-sec);
+  margin-top: 4px;
+}
+
+/* ---------- STEP 2: AREA ---------- */
+.area-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.area-input-wrap { flex: 1; max-width: 220px; }
+.area-select {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: .88rem;
+  color: var(--text);
+  background: #fff;
+  outline: none;
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+.area-select:focus { border-color: var(--primary); }
+
+/* ---------- STEP 3: PRECIP ---------- */
+.precip-card { text-align: center; }
+.precip-card .card-title-row { justify-content: center; }
+.precip-input-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+.precip-field { max-width: 260px; width: 100%; }
+.precip-card .field-error { text-align: center; }
+
+/* ---------- STEP 4: COMPUTE CARDS ---------- */
+.compute-card.locked {
+  opacity: .5;
+  pointer-events: none;
+}
+.compute-card.locked.unlocked {
+  opacity: 1;
+  pointer-events: auto;
+}
+.formula-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 18px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+}
+.formula {
+  font-family: var(--mono);
+  font-size: .82rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+.btn-compute { margin-bottom: 14px; }
+.result-box {
+  background: var(--primary-light);
+  border: 1px solid #bae6fd;
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  animation: revealResult .35s ease both;
+}
+@keyframes revealResult {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.result-box.hidden { display: none; }
+.result-label {
+  font-size: .82rem;
+  font-weight: 500;
+  color: var(--text-sec);
+}
+.result-value {
+  font-family: var(--mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* ---------- STEP 5: SUMMARY TABLE ---------- */
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.summary-table td {
+  padding: 9px 0;
+  font-size: .85rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.st-key {
+  color: var(--text-sec);
+  width: 55%;
+  padding-right: 12px;
+}
+.st-val {
+  color: var(--text);
+  font-weight: 600;
+  font-family: var(--mono);
+  font-size: .84rem;
+}
+.st-section td {
+  font-weight: 700;
+  color: var(--text);
+  padding-top: 14px;
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  border-bottom: 2px solid var(--border);
+}
+
+/* ---------- STEP 5: RESULTS DASHBOARD ---------- */
+.results-dashboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 18px;
+  animation: revealResult .4s ease both;
+}
+.results-dashboard.hidden { display: none; }
+.result-tile {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tile-q { border-top: 3px solid var(--teal); }
+.tile-v { border-top: 3px solid var(--primary); }
+.tile-alt { border-top: 3px solid var(--emerald); }
+.tile-label {
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--text-sec);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.tile-value {
+  font-family: var(--mono);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.tile-unit {
+  font-size: .78rem;
+  color: var(--text-sec);
+}
+.tile-unit-toggle select {
+  padding: 4px 8px;
+  font-size: .76rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  cursor: pointer;
+  outline: none;
+  background: var(--bg);
+}
+.alt-values {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.alt-values > div { display: flex; justify-content: center; align-items: baseline; gap: 6px; }
+.alt-num {
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.alt-unit {
+  font-size: .72rem;
+  color: var(--text-sec);
+}
+.zero-note {
+  grid-column: 1 / -1;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: .84rem;
+  color: #92400e;
+  text-align: center;
+  line-height: 1.5;
+}
+.zero-note.hidden { display: none; }
+
+.btn-lg { margin-top: 10px; font-size: .92rem; padding: 13px 28px; }
+
+/* ---------- BUTTONS ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 22px;
+  font-size: .85rem;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition), transform .12s ease, opacity var(--transition);
+}
+.btn:active { transform: scale(.97); }
+.btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+.btn-ghost {
+  background: none;
+  color: var(--primary);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover:not(:disabled) { background: var(--primary-light); }
+.btn-reset {
+  background: var(--emerald);
+  color: #fff;
+}
+.btn-reset:hover { background: #059669; }
+
+.step-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- MODALS ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15,23,42,.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 20px;
+  animation: fadeIn .2s ease;
+}
+.modal-overlay.hidden { display: none; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal-content {
+  background: var(--card);
+  border-radius: var(--radius);
+  max-width: 620px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 32px 34px;
+  position: relative;
+  box-shadow: var(--shadow-lg);
+  animation: scaleIn .25s ease;
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.modal-content h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 14px;
+}
+.modal-content h3 {
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--primary);
+  margin-top: 18px;
+  margin-bottom: 6px;
+}
+.modal-content p {
+  font-size: .86rem;
+  color: var(--text-sec);
+  line-height: 1.65;
+  margin-bottom: 8px;
+}
+.modal-content hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 18px 0;
+}
+.modal-source {
+  font-size: .76rem;
+  margin-top: 14px;
+}
+.modal-close {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  font-size: 1.35rem;
+  background: none;
+  border: none;
+  color: var(--text-sec);
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px;
+  transition: color var(--transition);
+}
+.modal-close:hover { color: var(--text); }
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .mobile-bar { display: flex; }
+  .main-content {
+    margin-left: 0;
+    padding: 68px 18px 40px;
+  }
+  .content-wrap { max-width: 100%; }
+  .header-title { font-size: 1.25rem; }
+  .soil-group-selector { grid-template-columns: repeat(2, 1fr); }
+  .cn-grid { grid-template-columns: 1fr; }
+  .results-dashboard { grid-template-columns: 1fr; }
+  .area-row { flex-direction: column; align-items: stretch; }
+  .area-input-wrap { max-width: none; }
+  .pct-row { flex-wrap: wrap; }
+  .pct-label { width: 100%; }
+  .pct-row .input-unit-wrap { max-width: none; }
+  .step-actions { gap: 10px; }
+}
+
+/* Sidebar overlay on mobile */
+@media (max-width: 768px) {
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.4);
+    z-index: 99;
+    display: none;
+  }
+  .sidebar-backdrop.show { display: block; }
+}
+
+/* Hide number input spinners */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] { -moz-appearance: textfield; }
+
+</style>
+</head>
+<body>
+  <div class="app-layout">
+
+    <!-- ======= SIDEBAR ======= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        <span class="brand-text">StormWater<br/>Calculator</span>
+      </div>
+
+      <nav class="step-nav">
+        <div class="step-track"></div>
+        <button class="step-item active" data-target="1">
+          <span class="step-circle">1</span>
+          <span class="step-label">Soil &amp; CN</span>
+        </button>
+        <button class="step-item" data-target="2">
+          <span class="step-circle">2</span>
+          <span class="step-label">Land Cover</span>
+        </button>
+        <button class="step-item" data-target="3">
+          <span class="step-circle">3</span>
+          <span class="step-label">Precipitation</span>
+        </button>
+        <button class="step-item" data-target="4">
+          <span class="step-circle">4</span>
+          <span class="step-label">Computations</span>
+        </button>
+        <button class="step-item" data-target="5">
+          <span class="step-circle">5</span>
+          <span class="step-label">Results</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-progress">
+        <div class="progress-label"><span id="progressText">Step 1 of 5</span></div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width:20%"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile top bar -->
+    <div class="mobile-bar" id="mobileBar">
+      <button class="hamburger" id="hamburger" aria-label="Toggle sidebar">
+        <span></span><span></span><span></span>
+      </button>
+      <span class="mobile-title">StormWater Calculator</span>
+      <span class="mobile-step" id="mobileStep">1 / 5</span>
+    </div>
+
+    <!-- ======= MAIN CONTENT ======= -->
+    <main class="main-content">
+     <div class="content-wrap">
+
+      <!-- Header -->
+      <header class="app-header">
+        <h1 class="header-title">StormWater Run-off and Volume Calculator</h1>
+        <p class="header-desc">An interactive tool for estimating catchment curve numbers, direct runoff depth, and total stormwater volume using the SCS-CN method.</p>
+      </header>
+
+      <!-- ========== STEP 1 ========== -->
+      <section class="step active" id="step1">
+        <div class="step-header">
+          <h2>Step 1 &mdash; Soil Type &amp; Curve Number</h2>
+        </div>
+
+        <!-- Upper: Soil Group -->
+        <div class="card">
+          <div class="card-title-row">
+            <h3>Select Hydrologic Soil Group</h3>
+            <button class="pill-btn" id="btnSoilLearnMore">Learn More</button>
+          </div>
+          <div class="soil-group-selector" id="soilGroupSelector">
+            <button class="soil-btn" data-group="A">
+              <span class="soil-letter">A</span>
+              <span class="soil-hint">High Infiltration</span>
+            </button>
+            <button class="soil-btn" data-group="B">
+              <span class="soil-letter">B</span>
+              <span class="soil-hint">Moderate Infiltration</span>
+            </button>
+            <button class="soil-btn" data-group="C">
+              <span class="soil-letter">C</span>
+              <span class="soil-hint">Slow Infiltration</span>
+            </button>
+            <button class="soil-btn" data-group="D">
+              <span class="soil-letter">D</span>
+              <span class="soil-hint">Very Slow Infiltration</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Lower: CN Values -->
+        <div class="card" id="cnCard">
+          <div class="card-title-row">
+            <h3>Curve Numbers for Hydrologic Soil Group: <span id="cnGroupLabel" class="accent-text">—</span></h3>
+            <a class="pill-btn pill-link" href="https://en.wikipedia.org/wiki/Runoff_curve_number" target="_blank" rel="noopener noreferrer">Learn More ↗</a>
+          </div>
+          <div class="toggle-row">
+            <label class="toggle-label" for="editToggle">Edit Land Cover &amp; CNs</label>
+            <label class="toggle-switch">
+              <input type="checkbox" id="editToggle" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="cn-grid" id="cnGrid">
+            <!-- Card 1 -->
+            <div class="cn-card">
+              <label class="cn-name-label">Land Cover</label>
+              <input type="text" class="cn-name-input" id="label1" value="Lawn" disabled />
+              <label class="cn-val-label">Curve Number</label>
+              <div class="input-unit-wrap">
+                <input type="number" class="cn-val-input" id="cn1" value="0" min="0" max="100" step="any" disabled />
+              </div>
+              <span class="field-error" id="cn1Error"></span>
+            </div>
+            <!-- Card 2 -->
+            <div class="cn-card">
+              <label class="cn-name-label">Land Cover</label>
+              <input type="text" class="cn-name-input" id="label2" value="Impervious" disabled />
+              <label class="cn-val-label">Curve Number</label>
+              <div class="input-unit-wrap">
+                <input type="number" class="cn-val-input" id="cn2" value="0" min="0" max="100" step="any" disabled />
+              </div>
+              <span class="field-error" id="cn2Error"></span>
+            </div>
+            <!-- Card 3 -->
+            <div class="cn-card">
+              <label class="cn-name-label">Land Cover</label>
+              <input type="text" class="cn-name-input" id="label3" value="Forest" disabled />
+              <label class="cn-val-label">Curve Number</label>
+              <div class="input-unit-wrap">
+                <input type="number" class="cn-val-input" id="cn3" value="0" min="0" max="100" step="any" disabled />
+              </div>
+              <span class="field-error" id="cn3Error"></span>
+            </div>
+            <!-- Card 4 -->
+            <div class="cn-card">
+              <label class="cn-name-label">Land Cover</label>
+              <input type="text" class="cn-name-input" id="label4" value="Other" disabled />
+              <label class="cn-val-label">Curve Number</label>
+              <div class="input-unit-wrap">
+                <input type="number" class="cn-val-input" id="cn4" value="0" min="0" max="100" step="any" disabled />
+              </div>
+              <span class="field-error" id="cn4Error"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-actions">
+          <span></span>
+          <button class="btn btn-primary" id="btnNext1" disabled>Next &rarr;</button>
+        </div>
+      </section>
+
+      <!-- ========== STEP 2 ========== -->
+      <section class="step" id="step2">
+        <div class="step-header">
+          <h2>Step 2 &mdash; Land Cover Area Distribution</h2>
+          <p class="step-subtitle">Specify the land cover breakdown (must sum to 100%) and the total site drainage area.</p>
+        </div>
+
+        <div class="card">
+          <h3>Land Cover Breakdown</h3>
+          <!-- Gauge -->
+          <div class="gauge-wrap">
+            <div class="gauge-bar" id="distributionGauge">
+              <div class="gauge-seg" id="gaugeLawn" style="width:0%"></div>
+              <div class="gauge-seg" id="gaugeImp" style="width:0%"></div>
+              <div class="gauge-seg" id="gaugeForest" style="width:0%"></div>
+              <div class="gauge-seg" id="gaugeOther" style="width:0%"></div>
+            </div>
+            <div class="gauge-status" id="gaugeTotal">0% of 100%</div>
+          </div>
+          <div class="pct-grid">
+            <div class="pct-row">
+              <span class="pct-label" id="pctLabel1">Lawn</span>
+              <div class="input-unit-wrap">
+                <input type="number" class="pct-input" id="pct1Input" value="" min="0" step="any" placeholder="0" />
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+            <div class="pct-row">
+              <span class="pct-label" id="pctLabel2">Impervious</span>
+              <div class="input-unit-wrap">
+                <input type="number" class="pct-input" id="pct2Input" value="" min="0" step="any" placeholder="0" />
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+            <div class="pct-row">
+              <span class="pct-label" id="pctLabel3">Forest</span>
+              <div class="input-unit-wrap">
+                <input type="number" class="pct-input" id="pct3Input" value="" min="0" step="any" placeholder="0" />
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+            <div class="pct-row">
+              <span class="pct-label" id="pctLabel4">Other</span>
+              <div class="input-unit-wrap">
+                <input type="number" class="pct-input" id="pct4Input" value="" min="0" step="any" placeholder="0" />
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+          </div>
+          <span class="field-error" id="pctError"></span>
+        </div>
+
+        <div class="card">
+          <h3>Total Contributing Area</h3>
+          <div class="area-row">
+            <div class="input-unit-wrap area-input-wrap">
+              <input type="number" class="area-input" id="areaInput" min="0" step="any" placeholder="e.g. 10" />
+            </div>
+            <select class="area-select" id="areaUnit">
+              <option value="ac">Acres (ac)</option>
+              <option value="sqft">Square Feet (sq ft)</option>
+            </select>
+          </div>
+          <span class="field-error" id="areaError"></span>
+        </div>
+
+        <div class="step-actions">
+          <button class="btn btn-ghost" id="btnBack2">&larr; Back</button>
+          <button class="btn btn-primary" id="btnNext2" disabled>Next &rarr;</button>
+        </div>
+      </section>
+
+      <!-- ========== STEP 3 ========== -->
+      <section class="step" id="step3">
+        <div class="step-header">
+          <h2>Step 3 &mdash; Design Storm Precipitation</h2>
+          <p class="step-subtitle">Enter the design storm rainfall depth for runoff analysis.</p>
+        </div>
+
+        <div class="card precip-card">
+          <div class="card-title-row">
+            <h3>Precipitation Depth, P</h3>
+            <button class="pill-btn" id="btnPrecipLearnMore">Learn More</button>
+          </div>
+          <div class="precip-input-wrap">
+            <div class="input-unit-wrap precip-field">
+              <input type="number" class="precip-input" id="precipInput" min="0" step="any" placeholder="e.g. 3.5" />
+              <span class="input-unit">in</span>
+            </div>
+          </div>
+          <span class="field-error" id="precipError"></span>
+        </div>
+
+        <div class="step-actions">
+          <button class="btn btn-ghost" id="btnBack3">&larr; Back</button>
+          <button class="btn btn-primary" id="btnNext3" disabled>Next &rarr;</button>
+        </div>
+      </section>
+
+      <!-- ========== STEP 4 ========== -->
+      <section class="step" id="step4">
+        <div class="step-header">
+          <h2>Step 4 &mdash; Intermediate Hydrologic Computations</h2>
+          <p class="step-subtitle">Calculate the composite Curve Number (CN<sub>wt</sub>) and potential maximum soil retention storage (S).</p>
+        </div>
+
+        <!-- Card A: Weighted CN -->
+        <div class="card compute-card">
+          <div class="card-title-row">
+            <h3>Area-Weighted Curve Number (CN<sub>wt</sub>)</h3>
+            <button class="pill-btn" id="btnCNwtLearnMore">ℹ Learn More</button>
+          </div>
+          <div class="formula-box">
+            <span class="formula">CN<sub>wt</sub> = (%<sub>1</sub> × CN<sub>1</sub> + %<sub>2</sub> × CN<sub>2</sub> + %<sub>3</sub> × CN<sub>3</sub> + %<sub>4</sub> × CN<sub>4</sub>) / 100</span>
+          </div>
+          <button class="btn btn-primary btn-compute" id="btnCalcCN">Calculate Weighted CN</button>
+          <div class="result-box hidden" id="resultCN">
+            <span class="result-label">Composite Curve Number (CN<sub>wt</sub>)</span>
+            <span class="result-value" id="cnwtValue">—</span>
+          </div>
+        </div>
+
+        <!-- Card B: Retention S -->
+        <div class="card compute-card locked" id="cardS">
+          <div class="card-title-row">
+            <h3>Potential Maximum Soil Retention (S)</h3>
+            <button class="pill-btn" id="btnSLearnMore">ℹ Learn More</button>
+          </div>
+          <div class="formula-box">
+            <span class="formula">S = (1000 / CN<sub>wt</sub>) &minus; 10</span>
+          </div>
+          <button class="btn btn-primary btn-compute" id="btnCalcS" disabled>Calculate S-Value</button>
+          <div class="result-box hidden" id="resultS">
+            <span class="result-label">Potential Maximum Retention (S)</span>
+            <span class="result-value" id="sValue">— inches</span>
+          </div>
+        </div>
+
+        <div class="step-actions">
+          <button class="btn btn-ghost" id="btnBack4">&larr; Back</button>
+          <button class="btn btn-primary" id="btnNext4" disabled>Proceed to Summary &amp; Results &rarr;</button>
+        </div>
+      </section>
+
+      <!-- ========== STEP 5 ========== -->
+      <section class="step" id="step5">
+        <div class="step-header">
+          <h2>Step 5 &mdash; Hydrologic Summary &amp; Runoff Volume</h2>
+          <p class="step-subtitle">Review site parameters, evaluate direct runoff depth (Q), and compute total runoff volume.</p>
+        </div>
+
+        <!-- Section A: Summary Table -->
+        <div class="card">
+          <h3>Comprehensive Hydrologic Summary</h3>
+          <table class="summary-table" id="summaryTable">
+            <tbody>
+              <tr><td class="st-key">Hydrologic Soil Group (HSG)</td><td class="st-val" id="sumSoil">—</td></tr>
+              <tr><td class="st-key">Design Storm Precipitation (P)</td><td class="st-val" id="sumP">—</td></tr>
+              <tr class="st-section"><td colspan="2">Land Cover Breakdown &amp; CNs</td></tr>
+              <tr><td class="st-key" id="sumL1Key">—</td><td class="st-val" id="sumL1Val">—</td></tr>
+              <tr><td class="st-key" id="sumL2Key">—</td><td class="st-val" id="sumL2Val">—</td></tr>
+              <tr><td class="st-key" id="sumL3Key">—</td><td class="st-val" id="sumL3Val">—</td></tr>
+              <tr><td class="st-key" id="sumL4Key">—</td><td class="st-val" id="sumL4Val">—</td></tr>
+              <tr><td class="st-key">Total Drainage Area</td><td class="st-val" id="sumArea">—</td></tr>
+              <tr><td class="st-key">Composite Curve Number (CN<sub>wt</sub>)</td><td class="st-val" id="sumCNwt">—</td></tr>
+              <tr><td class="st-key">Max Potential Soil Retention (S)</td><td class="st-val" id="sumS">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section B: Runoff Formula -->
+        <div class="card">
+          <div class="card-title-row">
+            <h3>Direct Runoff Depth (Q)</h3>
+            <button class="pill-btn" id="btnRunoffLearnMore">ℹ Learn More</button>
+          </div>
+          <div class="formula-box">
+            <span class="formula">I<sub>a</sub> = 0.2 × S</span>
+          </div>
+          <div class="formula-box" style="margin-top:6px">
+            <span class="formula">Q = (P − 0.2S)² / (P + 0.8S) &nbsp; if P &gt; 0.2S, &nbsp; else Q = 0</span>
+          </div>
+        </div>
+
+        <!-- Calculate Button -->
+        <button class="btn btn-primary btn-compute btn-lg" id="btnCalcRunoff">Calculate Runoff &amp; Volume</button>
+
+        <!-- Section D: Results Dashboard -->
+        <div class="results-dashboard hidden" id="resultsDashboard">
+          <div class="result-tile tile-q">
+            <span class="tile-label">Direct Runoff Depth (Q)</span>
+            <span class="tile-value" id="tileQ">—</span>
+            <span class="tile-unit">inches</span>
+          </div>
+          <div class="result-tile tile-v">
+            <span class="tile-label">Primary Runoff Volume</span>
+            <span class="tile-value" id="tileV">—</span>
+            <div class="tile-unit-toggle">
+              <select id="volumeUnitSelect">
+                <option value="cuft">Cubic Feet (ft³)</option>
+                <option value="gal">Gallons (gal)</option>
+                <option value="acft">Acre-Feet (ac-ft)</option>
+              </select>
+            </div>
+          </div>
+          <div class="result-tile tile-alt">
+            <span class="tile-label">Comparative Volumes</span>
+            <div class="alt-values" id="altValues">
+              <div><span class="alt-num" id="altV1">—</span><span class="alt-unit" id="altU1">—</span></div>
+              <div><span class="alt-num" id="altV2">—</span><span class="alt-unit" id="altU2">—</span></div>
+            </div>
+          </div>
+          <!-- Zero-runoff note -->
+          <div class="zero-note hidden" id="zeroNote">
+            Precipitation did not exceed Initial Abstraction (I<sub>a</sub> = 0.2S). Zero surface runoff generated.
+          </div>
+        </div>
+
+        <div class="step-actions">
+          <button class="btn btn-ghost" id="btnBack5">&larr; Back</button>
+          <button class="btn btn-reset" id="btnReset">Start New Calculation</button>
+        </div>
+      </section>
+
+     </div>
+    </main>
+  </div>
+
+  <!-- ======= MODALS ======= -->
+  <!-- Soil Group Modal -->
+  <div class="modal-overlay hidden" id="modalSoil">
+    <div class="modal-content">
+      <button class="modal-close" id="closeSoilModal">&times;</button>
+      <h2>Hydrologic Groups</h2>
+      <p>The Hydrologic Group, designated A, B, C, or D, indicates in general, the amount of runoff to be expected from the soil when saturated. Soils in Group A yield very little runoff because they are rapidly or very rapidly permeable and take in water at equal or faster rates than most rains fall in the area. Soils in Hydrologic Group D take water very slowly and yield large amounts of runoff. Soils in Group B and C yield less than Group D and more than Group A. Poorly drained soils generally are in Group D because the high water table prevents movement of water in the soil.</p>
+      <p>Hydrologic Groups are given for each soil in the Access Databases in the report <em>"MANU — Table K1. Water Features"</em>. Where two groupings are listed, the first group is for areas that have been artificially drained and the second group is for the soil in its natural undrained state.</p>
+      <hr />
+      <h3>Hydrologic Soil Group A</h3>
+      <p>Soils having high infiltration rates even when thoroughly wetted, consisting chiefly of deep, well to excessively drained sand and/or gravel. These soils have a high rate of water transmission and would result in a low runoff potential.</p>
+      <h3>Hydrologic Soil Group B</h3>
+      <p>Soils having moderate infiltration rates when thoroughly wetted, consisting chiefly of moderately deep or deep, moderately well or well drained soils with moderately fine to moderately coarse textures. These soils have a moderate rate of water transmission.</p>
+      <h3>Hydrologic Soil Group C</h3>
+      <p>Soils having slow infiltration rates when thoroughly wetted, consisting chiefly of (1) soils with a layer that impedes the downward movement of water, or (2) soils with moderately fine or fine textures and slow infiltration rate. These soils have a slow rate of water transmission.</p>
+      <h3>Hydrologic Soil Group D</h3>
+      <p>Soils having very slow infiltration rates when thoroughly wetted, consisting chiefly of (1) clayey soils with high swelling capacity or potential, (2) soils with a high permanent water table, (3) soils with claypan or clay layer at or near the surface, and (4) shallow soils over nearly impervious materials. These soils have a very slow rate of water transmission.</p>
+      <p class="modal-source"><strong>Source:</strong> USDA (nrcs.usda.gov)</p>
+    </div>
+  </div>
+
+  <!-- Precipitation Modal -->
+  <div class="modal-overlay hidden" id="modalPrecip">
+    <div class="modal-content">
+      <button class="modal-close" id="closePrecipModal">&times;</button>
+      <h2>Design Storm Rainfall Depth (P)</h2>
+      <p>The cumulative 24-hour rainfall depth associated with a specific design return period (e.g., 2-year, 10-year, 25-year, or 100-year storm event). Data is typically obtained from NOAA Atlas 14 or local stormwater design criteria manuals.</p>
+    </div>
+  </div>
+
+  <!-- CNwt Modal -->
+  <div class="modal-overlay hidden" id="modalCNwt">
+    <div class="modal-content">
+      <button class="modal-close" id="closeCNwtModal">&times;</button>
+      <h2>Area-Weighted Curve Number</h2>
+      <p>Area-weighting combines the runoff potential of distinct surface covers across the drainage catchment into a single representative composite Curve Number.</p>
+    </div>
+  </div>
+
+  <!-- S Modal -->
+  <div class="modal-overlay hidden" id="modalS">
+    <div class="modal-content">
+      <button class="modal-close" id="closeSModal">&times;</button>
+      <h2>Potential Maximum Soil Retention (S)</h2>
+      <p>Storage (S) represents the maximum potential depth of water (in inches) the soil column and vegetation canopy can absorb, infiltrate, and retain after runoff begins.</p>
+    </div>
+  </div>
+
+  <!-- Runoff Modal -->
+  <div class="modal-overlay hidden" id="modalRunoff">
+    <div class="modal-content">
+      <button class="modal-close" id="closeRunoffModal">&times;</button>
+      <h2>Direct Runoff &amp; Initial Abstraction</h2>
+      <p>Initial Abstraction (I<sub>a</sub> = 0.2S) accounts for surface ponding, interception by vegetation, and initial infiltration before runoff begins. If total precipitation P ≤ I<sub>a</sub>, zero direct runoff (Q = 0) occurs.</p>
+    </div>
+  </div>
+
+  <script>
+'use strict';
+
+/* =========================================================================
+   StormWater Run-off and Volume Calculator
+   SCS-CN Method — script.js
+
+   ARCHITECTURE
+   ------------
+   1) SCSCalculator  — pure state + math engine (NO DOM access at all).
+      This is the piece that will later be reused/looped over bulk/tabular
+      or spatial datasets, so it never touches document/window.
+   2) CalculatorUI    — owns all DOM references, event wiring, validation
+      messages, and rendering. It reads/writes SCSCalculator's state and
+      calls its math methods, but contains no hydrologic formulas itself.
+   ========================================================================= */
+
+
+/* =========================================================================
+   1) MATH / STATE ENGINE
+   ========================================================================= */
+class SCSCalculator {
+  // Default CN lookup per Hydrologic Soil Group (fixed constants).
+  static CN_DEFAULTS = {
+    A: { label1: 'Lawn', cn1: 49, label2: 'Impervious', cn2: 98, label3: 'Forest', cn3: 30, label4: 'Other', cn4: 0 },
+    B: { label1: 'Lawn', cn1: 69, label2: 'Impervious', cn2: 98, label3: 'Forest', cn3: 55, label4: 'Other', cn4: 0 },
+    C: { label1: 'Lawn', cn1: 79, label2: 'Impervious', cn2: 98, label3: 'Forest', cn3: 70, label4: 'Other', cn4: 0 },
+    D: { label1: 'Lawn', cn1: 84, label2: 'Impervious', cn2: 98, label3: 'Forest', cn3: 77, label4: 'Other', cn4: 0 }
+  };
+
+  static SQFT_PER_ACRE = 43560;
+  static GAL_PER_CUFT = 7.48052;
+
+  constructor() {
+    this.state = this.getInitialState();
+  }
+
+  getInitialState() {
+    return {
+      // Step 1
+      soilGroup: null,
+      label1: 'Lawn',   cn1: 0,
+      label2: 'Impervious', cn2: 0,
+      label3: 'Forest', cn3: 0,
+      label4: 'Other',  cn4: 0,
+      editMode: false,
+
+      // Step 2
+      pct1: null, pct2: null, pct3: null, pct4: null,
+      area: null, areaUnit: 'ac',
+
+      // Step 3
+      P: null,
+
+      // Step 4
+      CN_wt: null,
+      S: null,
+
+      // Step 5
+      Q_depth: null,
+      Q_isZero: false,
+      volume: null // { cuft, gal, acft }
+    };
+  }
+
+  reset() {
+    this.state = this.getInitialState();
+  }
+
+  /* ---------------- Step 1 ---------------- */
+  setSoilGroup(group) {
+    if (!SCSCalculator.CN_DEFAULTS[group]) return;
+    this.state.soilGroup = group;
+    if (!this.state.editMode) {
+      this.applyDefaultCNs(group);
+    }
+  }
+
+  applyDefaultCNs(group) {
+    const d = SCSCalculator.CN_DEFAULTS[group];
+    if (!d) return;
+    this.state.label1 = d.label1; this.state.cn1 = d.cn1;
+    this.state.label2 = d.label2; this.state.cn2 = d.cn2;
+    this.state.label3 = d.label3; this.state.cn3 = d.cn3;
+    this.state.label4 = d.label4; this.state.cn4 = d.cn4;
+  }
+
+  /** Validates a single CN value. Valid if 0 (unused) or within [30, 100]. */
+  static isValidCN(value) {
+    if (value === '' || value === null || value === undefined) return false;
+    const n = Number(value);
+    if (!Number.isFinite(n)) return false;
+    if (n === 0) return true;
+    return n >= 30 && n <= 100;
+  }
+
+  /* ---------------- Step 2 ---------------- */
+  /** Sum of the four land-cover percentages. */
+  static sumPercentages(p1, p2, p3, p4) {
+    const vals = [p1, p2, p3, p4].map(v => (v === '' || v === null || v === undefined) ? 0 : Number(v));
+    if (vals.some(v => !Number.isFinite(v) || v < 0)) return NaN;
+    return vals.reduce((a, b) => a + b, 0);
+  }
+
+  static isPercentageValid(total) {
+    return Number.isFinite(total) && Math.abs(total - 100) <= 0.5;
+  }
+
+  static isAreaValid(area) {
+    const n = Number(area);
+    return area !== '' && area !== null && Number.isFinite(n) && n > 0;
+  }
+
+  /* ---------------- Step 4 ---------------- */
+  /**
+   * Area-weighted Curve Number.
+   * CNwt = (%1*CN1 + %2*CN2 + %3*CN3 + %4*CN4) / 100
+   * Guards against non-numeric / negative inputs and division by zero.
+   */
+  static computeWeightedCN({ pct1, pct2, pct3, pct4, cn1, cn2, cn3, cn4 }) {
+    const p = [pct1, pct2, pct3, pct4].map(Number);
+    const c = [cn1, cn2, cn3, cn4].map(Number);
+    const allFinite = [...p, ...c].every(Number.isFinite);
+    const allNonNegative = [...p, ...c].every(v => v >= 0);
+
+    if (!allFinite || !allNonNegative) {
+      throw new Error('Weighted CN requires valid, non-negative numeric inputs.');
+    }
+
+    const denominator = 100; // percentages are defined to sum to 100
+    if (denominator === 0) {
+      throw new Error('Division by zero: percentage total is zero.');
+    }
+
+    const numerator = p[0] * c[0] + p[1] * c[1] + p[2] * c[2] + p[3] * c[3];
+    return numerator / denominator;
+  }
+
+  /**
+   * Potential maximum soil retention storage.
+   * S = 1000 / CNwt - 10
+   * Guards against division by zero / non-numeric / negative CNwt.
+   */
+  static computeS(CNwt) {
+    const n = Number(CNwt);
+    if (!Number.isFinite(n)) {
+      throw new Error('CNwt must be a valid number to compute S.');
+    }
+    if (n <= 0) {
+      throw new Error('Division by zero: CNwt must be greater than 0 to compute S.');
+    }
+    return (1000 / n) - 10;
+  }
+
+  /* ---------------- Step 5 ---------------- */
+  /**
+   * Direct runoff depth Q using the SCS-CN method.
+   * Ia = 0.2S
+   * If P <= Ia -> Q = 0
+   * If P >  Ia -> Q = (P - 0.2S)^2 / (P + 0.8S)
+   */
+  static computeQ(P, S) {
+    const p = Number(P);
+    const s = Number(S);
+    if (!Number.isFinite(p) || !Number.isFinite(s) || p < 0 || s < 0) {
+      throw new Error('P and S must be valid non-negative numbers.');
+    }
+
+    const Ia = 0.2 * s;
+
+    if (p <= Ia) {
+      return { Q: 0, isZero: true };
+    }
+
+    const denominator = p + 0.8 * s;
+    if (denominator === 0) {
+      throw new Error('Division by zero while computing Q.');
+    }
+
+    const Q = Math.pow(p - Ia, 2) / denominator;
+    return { Q, isZero: false };
+  }
+
+  /**
+   * Total runoff volume in cubic feet, gallons, and acre-feet.
+   * Converts area to square feet based on the unit chosen in Step 2.
+   */
+  static computeVolume(Q, area, areaUnit) {
+    const q = Number(Q);
+    const a = Number(area);
+    if (!Number.isFinite(q) || !Number.isFinite(a) || q < 0 || a <= 0) {
+      throw new Error('Q and area must be valid, positive numbers.');
+    }
+
+    const areaSqft = areaUnit === 'ac' ? a * SCSCalculator.SQFT_PER_ACRE : a;
+    const cuft = (q / 12) * areaSqft;
+    const gal = cuft * SCSCalculator.GAL_PER_CUFT;
+    const acft = cuft / SCSCalculator.SQFT_PER_ACRE;
+
+    return { cuft, gal, acft };
+  }
+}
+
+
+/* =========================================================================
+   2) UI CONTROLLER
+   ========================================================================= */
+class CalculatorUI {
+  constructor() {
+    this.calc = new SCSCalculator();
+    this.currentStep = 1;
+    this.TOTAL_STEPS = 5;
+
+    this.cacheDom();
+    this.bindEvents();
+    this.buildMobileBackdrop();
+    this.renderCNCard(); // initial disabled state
+  }
+
+  /* ---------------- DOM CACHE ---------------- */
+  cacheDom() {
+    // Sidebar / nav
+    this.sidebar = document.getElementById('sidebar');
+    this.hamburger = document.getElementById('hamburger');
+    this.stepItems = Array.from(document.querySelectorAll('.step-item'));
+    this.progressFill = document.getElementById('progressFill');
+    this.progressText = document.getElementById('progressText');
+    this.mobileStep = document.getElementById('mobileStep');
+
+    // Steps
+    this.steps = {
+      1: document.getElementById('step1'),
+      2: document.getElementById('step2'),
+      3: document.getElementById('step3'),
+      4: document.getElementById('step4'),
+      5: document.getElementById('step5')
+    };
+
+    // Step 1
+    this.soilButtons = Array.from(document.querySelectorAll('.soil-btn'));
+    this.cnGroupLabel = document.getElementById('cnGroupLabel');
+    this.editToggle = document.getElementById('editToggle');
+    this.labelInputs = { 1: document.getElementById('label1'), 2: document.getElementById('label2'), 3: document.getElementById('label3'), 4: document.getElementById('label4') };
+    this.cnInputs = { 1: document.getElementById('cn1'), 2: document.getElementById('cn2'), 3: document.getElementById('cn3'), 4: document.getElementById('cn4') };
+    this.cnErrors = { 1: document.getElementById('cn1Error'), 2: document.getElementById('cn2Error'), 3: document.getElementById('cn3Error'), 4: document.getElementById('cn4Error') };
+    this.btnNext1 = document.getElementById('btnNext1');
+
+    // Step 2
+    this.pctInputs = { 1: document.getElementById('pct1Input'), 2: document.getElementById('pct2Input'), 3: document.getElementById('pct3Input'), 4: document.getElementById('pct4Input') };
+    this.pctLabels = { 1: document.getElementById('pctLabel1'), 2: document.getElementById('pctLabel2'), 3: document.getElementById('pctLabel3'), 4: document.getElementById('pctLabel4') };
+    this.pctError = document.getElementById('pctError');
+    this.gaugeSeg = { 1: document.getElementById('gaugeLawn'), 2: document.getElementById('gaugeImp'), 3: document.getElementById('gaugeForest'), 4: document.getElementById('gaugeOther') };
+    this.gaugeTotal = document.getElementById('gaugeTotal');
+    this.areaInput = document.getElementById('areaInput');
+    this.areaUnit = document.getElementById('areaUnit');
+    this.areaError = document.getElementById('areaError');
+    this.btnBack2 = document.getElementById('btnBack2');
+    this.btnNext2 = document.getElementById('btnNext2');
+
+    // Step 3
+    this.precipInput = document.getElementById('precipInput');
+    this.precipError = document.getElementById('precipError');
+    this.btnBack3 = document.getElementById('btnBack3');
+    this.btnNext3 = document.getElementById('btnNext3');
+
+    // Step 4
+    this.btnCalcCN = document.getElementById('btnCalcCN');
+    this.resultCN = document.getElementById('resultCN');
+    this.cnwtValue = document.getElementById('cnwtValue');
+    this.cardS = document.getElementById('cardS');
+    this.btnCalcS = document.getElementById('btnCalcS');
+    this.resultS = document.getElementById('resultS');
+    this.sValue = document.getElementById('sValue');
+    this.btnBack4 = document.getElementById('btnBack4');
+    this.btnNext4 = document.getElementById('btnNext4');
+
+    // Step 5
+    this.sumSoil = document.getElementById('sumSoil');
+    this.sumP = document.getElementById('sumP');
+    this.sumL = { 1: [document.getElementById('sumL1Key'), document.getElementById('sumL1Val')],
+                  2: [document.getElementById('sumL2Key'), document.getElementById('sumL2Val')],
+                  3: [document.getElementById('sumL3Key'), document.getElementById('sumL3Val')],
+                  4: [document.getElementById('sumL4Key'), document.getElementById('sumL4Val')] };
+    this.sumArea = document.getElementById('sumArea');
+    this.sumCNwt = document.getElementById('sumCNwt');
+    this.sumS = document.getElementById('sumS');
+    this.btnCalcRunoff = document.getElementById('btnCalcRunoff');
+    this.resultsDashboard = document.getElementById('resultsDashboard');
+    this.tileQ = document.getElementById('tileQ');
+    this.tileV = document.getElementById('tileV');
+    this.volumeUnitSelect = document.getElementById('volumeUnitSelect');
+    this.altV1 = document.getElementById('altV1'); this.altU1 = document.getElementById('altU1');
+    this.altV2 = document.getElementById('altV2'); this.altU2 = document.getElementById('altU2');
+    this.zeroNote = document.getElementById('zeroNote');
+    this.btnBack5 = document.getElementById('btnBack5');
+    this.btnReset = document.getElementById('btnReset');
+
+    // Modals
+    this.modals = {
+      soil: document.getElementById('modalSoil'),
+      precip: document.getElementById('modalPrecip'),
+      cnwt: document.getElementById('modalCNwt'),
+      s: document.getElementById('modalS'),
+      runoff: document.getElementById('modalRunoff')
+    };
+  }
+
+  /* ---------------- EVENT BINDING ---------------- */
+  bindEvents() {
+    // Sidebar nav (only allow navigating to steps already unlocked/visited)
+    this.stepItems.forEach(item => {
+      item.addEventListener('click', () => {
+        const target = Number(item.dataset.target);
+        if (target <= this.currentStep || item.classList.contains('completed') || target === this.currentStep) {
+          this.goToStep(target);
+        }
+      });
+    });
+
+    // Mobile hamburger
+    this.hamburger.addEventListener('click', () => this.toggleSidebar());
+
+    // Step 1 — soil group
+    this.soilButtons.forEach(btn => {
+      btn.addEventListener('click', () => this.handleSoilSelect(btn.dataset.group));
+    });
+    this.editToggle.addEventListener('change', () => this.handleEditToggle());
+    [1, 2, 3, 4].forEach(i => {
+      this.labelInputs[i].addEventListener('input', () => this.handleLabelInput(i));
+      this.cnInputs[i].addEventListener('input', () => this.handleCNInput(i));
+    });
+    this.btnNext1.addEventListener('click', () => this.goToStep(2));
+
+    // Step 2
+    [1, 2, 3, 4].forEach(i => {
+      this.pctInputs[i].addEventListener('input', () => this.handlePctInput());
+    });
+    this.areaInput.addEventListener('input', () => this.handleAreaInput());
+    this.areaUnit.addEventListener('change', () => this.handleAreaInput());
+    this.btnBack2.addEventListener('click', () => this.goToStep(1));
+    this.btnNext2.addEventListener('click', () => this.goToStep(3));
+
+    // Step 3
+    this.precipInput.addEventListener('input', () => this.handlePrecipInput());
+    this.btnBack3.addEventListener('click', () => this.goToStep(2));
+    this.btnNext3.addEventListener('click', () => this.goToStep(4));
+
+    // Step 4
+    this.btnCalcCN.addEventListener('click', () => this.handleCalcCN());
+    this.btnCalcS.addEventListener('click', () => this.handleCalcS());
+    this.btnBack4.addEventListener('click', () => this.goToStep(3));
+    this.btnNext4.addEventListener('click', () => this.goToStep(5));
+
+    // Step 5
+    this.btnCalcRunoff.addEventListener('click', () => this.handleCalcRunoff());
+    this.volumeUnitSelect.addEventListener('change', () => this.renderVolumeTiles());
+    this.btnBack5.addEventListener('click', () => this.goToStep(4));
+    this.btnReset.addEventListener('click', () => this.handleReset());
+
+    // Modal triggers
+    document.getElementById('btnSoilLearnMore').addEventListener('click', () => this.openModal('soil'));
+    document.getElementById('closeSoilModal').addEventListener('click', () => this.closeModal('soil'));
+    document.getElementById('btnPrecipLearnMore').addEventListener('click', () => this.openModal('precip'));
+    document.getElementById('closePrecipModal').addEventListener('click', () => this.closeModal('precip'));
+    document.getElementById('btnCNwtLearnMore').addEventListener('click', () => this.openModal('cnwt'));
+    document.getElementById('closeCNwtModal').addEventListener('click', () => this.closeModal('cnwt'));
+    document.getElementById('btnSLearnMore').addEventListener('click', () => this.openModal('s'));
+    document.getElementById('closeSModal').addEventListener('click', () => this.closeModal('s'));
+    document.getElementById('btnRunoffLearnMore').addEventListener('click', () => this.openModal('runoff'));
+    document.getElementById('closeRunoffModal').addEventListener('click', () => this.closeModal('runoff'));
+
+    // Close modal by clicking backdrop
+    Object.values(this.modals).forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.classList.add('hidden');
+      });
+    });
+
+    // Close modal with Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        Object.values(this.modals).forEach(overlay => overlay.classList.add('hidden'));
+      }
+    });
+  }
+
+  buildMobileBackdrop() {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'sidebar-backdrop';
+    backdrop.id = 'sidebarBackdrop';
+    document.body.appendChild(backdrop);
+    this.sidebarBackdrop = backdrop;
+    backdrop.addEventListener('click', () => this.toggleSidebar(false));
+  }
+
+  toggleSidebar(force) {
+    const shouldOpen = force !== undefined ? force : !this.sidebar.classList.contains('open');
+    this.sidebar.classList.toggle('open', shouldOpen);
+    this.sidebarBackdrop.classList.toggle('show', shouldOpen);
+  }
+
+  /* ---------------- MODAL HELPERS ---------------- */
+  openModal(key) { this.modals[key].classList.remove('hidden'); }
+  closeModal(key) { this.modals[key].classList.add('hidden'); }
+
+  /* =========================================================================
+     STEP 1 — SOIL GROUP & CURVE NUMBERS
+     ========================================================================= */
+  handleSoilSelect(group) {
+    this.calc.setSoilGroup(group);
+
+    this.soilButtons.forEach(btn => btn.classList.toggle('selected', btn.dataset.group === group));
+    this.cnGroupLabel.textContent = `Group ${group}`;
+
+    this.syncCNFieldsFromState();
+    this.syncPctLabels();
+    this.validateStep1();
+  }
+
+  handleEditToggle() {
+    const isOn = this.editToggle.checked;
+    this.calc.state.editMode = isOn;
+
+    [1, 2, 3, 4].forEach(i => {
+      this.labelInputs[i].disabled = !isOn;
+      this.cnInputs[i].disabled = !isOn;
+    });
+
+    // Returning to OFF restores the defaults for the currently selected group
+    if (!isOn && this.calc.state.soilGroup) {
+      this.calc.applyDefaultCNs(this.calc.state.soilGroup);
+      this.syncCNFieldsFromState();
+      this.syncPctLabels();
+      [1, 2, 3, 4].forEach(i => this.setFieldError(this.cnErrors[i], ''));
+    }
+
+    this.validateStep1();
+  }
+
+  handleLabelInput(i) {
+    this.calc.state[`label${i}`] = this.labelInputs[i].value || `Category ${i}`;
+    this.syncPctLabels();
+    this.validateStep1();
+  }
+
+  /** Keeps Step 2's land-cover row labels in sync with Step 1's (possibly custom) labels. */
+  syncPctLabels() {
+    [1, 2, 3, 4].forEach(i => {
+      this.pctLabels[i].textContent = this.calc.state[`label${i}`];
+    });
+  }
+
+  handleCNInput(i) {
+    const raw = this.cnInputs[i].value;
+    this.calc.state[`cn${i}`] = raw === '' ? '' : Number(raw);
+
+    const valid = SCSCalculator.isValidCN(raw);
+    this.cnInputs[i].classList.toggle('invalid', !valid);
+    this.setFieldError(this.cnErrors[i], valid ? '' : 'Enter 0, or a value between 30 and 100.');
+
+    this.validateStep1();
+  }
+
+  syncCNFieldsFromState() {
+    [1, 2, 3, 4].forEach(i => {
+      this.labelInputs[i].value = this.calc.state[`label${i}`];
+      this.cnInputs[i].value = this.calc.state[`cn${i}`];
+      this.cnInputs[i].classList.remove('invalid');
+      this.setFieldError(this.cnErrors[i], '');
+    });
+  }
+
+  renderCNCard() {
+    // Keeps the CN card visually inert until a soil group has been chosen.
+  }
+
+  validateStep1() {
+    const s = this.calc.state;
+    const hasGroup = !!s.soilGroup;
+
+    let cnsValid = true;
+    if (s.editMode) {
+      cnsValid = [1, 2, 3, 4].every(i => SCSCalculator.isValidCN(s[`cn${i}`]));
+    } else {
+      cnsValid = hasGroup; // defaults are always valid once a group is loaded
+    }
+
+    this.btnNext1.disabled = !(hasGroup && cnsValid);
+    return hasGroup && cnsValid;
+  }
+
+  /* =========================================================================
+     STEP 2 — LAND COVER AREA DISTRIBUTION
+     ========================================================================= */
+  handlePctInput() {
+    const s = this.calc.state;
+    [1, 2, 3, 4].forEach(i => {
+      const raw = this.pctInputs[i].value;
+      s[`pct${i}`] = raw === '' ? null : Number(raw);
+    });
+
+    const total = SCSCalculator.sumPercentages(s.pct1, s.pct2, s.pct3, s.pct4);
+    this.renderGauge(total, s);
+
+    const anyEntered = [s.pct1, s.pct2, s.pct3, s.pct4].some(v => v !== null && v !== '');
+    let valid = true;
+
+    if (!anyEntered) {
+      this.setFieldError(this.pctError, '');
+      valid = false;
+    } else if (!Number.isFinite(total)) {
+      this.setFieldError(this.pctError, 'Percentages must be valid, non-negative numbers.');
+      valid = false;
+    } else if (!SCSCalculator.isPercentageValid(total)) {
+      const msg = total > 100
+        ? `Total allocation cannot exceed 100% (currently ${this.round(total, 1)}%).`
+        : `Percentages must total 100% (currently ${this.round(total, 1)}%).`;
+      this.setFieldError(this.pctError, msg);
+      valid = false;
+    } else {
+      this.setFieldError(this.pctError, '');
+    }
+
+    [1, 2, 3, 4].forEach(i => this.pctInputs[i].classList.toggle('invalid', anyEntered && !valid));
+
+    this.validateStep2();
+  }
+
+  renderGauge(total, s) {
+    const safeTotal = Number.isFinite(total) && total > 0 ? total : 0;
+    const pctOf = (v) => {
+      const n = Number(v) || 0;
+      return safeTotal > 0 ? (n / Math.max(safeTotal, 100)) * 100 : 0;
+    };
+    // Segments are drawn relative to the 100% target, not the running total,
+    // so partial/over-allocation is visible at a glance.
+    const denom = 100;
+    this.gaugeSeg[1].style.width = `${Math.min(100, ((Number(s.pct1) || 0) / denom) * 100)}%`;
+    this.gaugeSeg[2].style.width = `${Math.min(100, ((Number(s.pct2) || 0) / denom) * 100)}%`;
+    this.gaugeSeg[3].style.width = `${Math.min(100, ((Number(s.pct3) || 0) / denom) * 100)}%`;
+    this.gaugeSeg[4].style.width = `${Math.min(100, ((Number(s.pct4) || 0) / denom) * 100)}%`;
+
+    const displayTotal = Number.isFinite(total) ? this.round(total, 1) : 0;
+    this.gaugeTotal.textContent = `${displayTotal}% of 100%`;
+  }
+
+  handleAreaInput() {
+    const s = this.calc.state;
+    s.area = this.areaInput.value === '' ? null : Number(this.areaInput.value);
+    s.areaUnit = this.areaUnit.value;
+
+    const entered = this.areaInput.value !== '';
+    const valid = SCSCalculator.isAreaValid(s.area);
+
+    this.areaInput.classList.toggle('invalid', entered && !valid);
+    this.setFieldError(this.areaError, (entered && !valid) ? 'Enter a valid contributing area > 0.' : '');
+
+    this.validateStep2();
+  }
+
+  validateStep2() {
+    const s = this.calc.state;
+    const total = SCSCalculator.sumPercentages(s.pct1, s.pct2, s.pct3, s.pct4);
+    const pctOk = SCSCalculator.isPercentageValid(total);
+    const areaOk = SCSCalculator.isAreaValid(s.area);
+    this.btnNext2.disabled = !(pctOk && areaOk);
+    return pctOk && areaOk;
+  }
+
+  /* =========================================================================
+     STEP 3 — DESIGN STORM PRECIPITATION
+     ========================================================================= */
+  handlePrecipInput() {
+    const raw = this.precipInput.value;
+    this.calc.state.P = raw === '' ? null : Number(raw);
+
+    const entered = raw !== '';
+    const n = Number(raw);
+    const valid = entered && Number.isFinite(n) && n > 0;
+
+    this.precipInput.classList.toggle('invalid', entered && !valid);
+    this.setFieldError(this.precipError, (entered && !valid)
+      ? 'Please enter a valid precipitation depth greater than 0 inches.' : '');
+
+    this.btnNext3.disabled = !valid;
+  }
+
+  /* =========================================================================
+     STEP 4 — INTERMEDIATE COMPUTATIONS
+     ========================================================================= */
+  handleCalcCN() {
+    const s = this.calc.state;
+    try {
+      const cnwt = SCSCalculator.computeWeightedCN({
+        pct1: s.pct1, pct2: s.pct2, pct3: s.pct3, pct4: s.pct4,
+        cn1: s.cn1, cn2: s.cn2, cn3: s.cn3, cn4: s.cn4
+      });
+      s.CN_wt = cnwt;
+
+      this.cnwtValue.textContent = this.round(cnwt, 2);
+      this.resultCN.classList.remove('hidden');
+
+      this.cardS.classList.add('unlocked');
+      this.btnCalcS.disabled = false;
+    } catch (err) {
+      this.cnwtValue.textContent = 'Error';
+      this.resultCN.classList.remove('hidden');
+      console.error(err);
+    }
+  }
+
+  handleCalcS() {
+    const s = this.calc.state;
+    try {
+      const sVal = SCSCalculator.computeS(s.CN_wt);
+      s.S = sVal;
+
+      this.sValue.textContent = `${this.round(sVal, 3)} inches`;
+      this.resultS.classList.remove('hidden');
+      this.btnNext4.disabled = false;
+    } catch (err) {
+      this.sValue.textContent = 'Cannot compute — CNwt must be greater than 0.';
+      this.resultS.classList.remove('hidden');
+      this.btnNext4.disabled = true;
+      console.error(err);
+    }
+  }
+
+  /* =========================================================================
+     STEP 5 — SUMMARY, RUNOFF DEPTH & VOLUME
+     ========================================================================= */
+  renderSummary() {
+    const s = this.calc.state;
+    this.sumSoil.textContent = s.soilGroup ? `Group ${s.soilGroup}` : '—';
+    this.sumP.textContent = s.P !== null ? `${s.P} inches` : '—';
+
+    [1, 2, 3, 4].forEach(i => {
+      const [keyEl, valEl] = this.sumL[i];
+      keyEl.textContent = `${s[`label${i}`]} (CN${this.subscript(i)} = ${s[`cn${i}`]})`;
+      valEl.textContent = `${s[`pct${i}`] ?? 0}%`;
+    });
+
+    this.sumArea.textContent = s.area !== null ? `${s.area} ${s.areaUnit === 'ac' ? 'ac' : 'sq ft'}` : '—';
+    this.sumCNwt.textContent = s.CN_wt !== null ? this.round(s.CN_wt, 2) : '—';
+    this.sumS.textContent = s.S !== null ? `${this.round(s.S, 3)} inches` : '—';
+  }
+
+  handleCalcRunoff() {
+    const s = this.calc.state;
+    try {
+      const { Q, isZero } = SCSCalculator.computeQ(s.P, s.S);
+      s.Q_depth = Q;
+      s.Q_isZero = isZero;
+
+      const volume = SCSCalculator.computeVolume(Q, s.area, s.areaUnit);
+      s.volume = volume;
+
+      this.tileQ.textContent = this.round(Q, 3);
+      this.zeroNote.classList.toggle('hidden', !isZero);
+
+      this.renderVolumeTiles();
+      this.resultsDashboard.classList.remove('hidden');
+    } catch (err) {
+      console.error(err);
+      this.tileQ.textContent = 'Error';
+      this.resultsDashboard.classList.remove('hidden');
+    }
+  }
+
+  renderVolumeTiles() {
+    const s = this.calc.state;
+    if (!s.volume) return;
+
+    const unit = this.volumeUnitSelect.value; // cuft | gal | acft
+    const map = {
+      cuft: { value: s.volume.cuft, label: 'ft³' },
+      gal:  { value: s.volume.gal,  label: 'gal' },
+      acft: { value: s.volume.acft, label: 'ac-ft' }
+    };
+
+    const primary = map[unit];
+    this.tileV.textContent = `${this.formatNumber(primary.value)} ${primary.label}`;
+
+    const altKeys = Object.keys(map).filter(k => k !== unit);
+    const alt1 = map[altKeys[0]];
+    const alt2 = map[altKeys[1]];
+
+    this.altV1.textContent = this.formatNumber(alt1.value);
+    this.altU1.textContent = alt1.label;
+    this.altV2.textContent = this.formatNumber(alt2.value);
+    this.altU2.textContent = alt2.label;
+  }
+
+  /* =========================================================================
+     RESET
+     ========================================================================= */
+  handleReset() {
+    this.calc.reset();
+    this.currentStep = 1;
+
+    // Step 1
+    this.soilButtons.forEach(btn => btn.classList.remove('selected'));
+    this.cnGroupLabel.textContent = '—';
+    this.editToggle.checked = false;
+    [1, 2, 3, 4].forEach(i => {
+      this.labelInputs[i].disabled = true;
+      this.cnInputs[i].disabled = true;
+      this.labelInputs[i].value = ['Lawn', 'Impervious', 'Forest', 'Other'][i - 1];
+      this.cnInputs[i].value = 0;
+      this.cnInputs[i].classList.remove('invalid');
+      this.setFieldError(this.cnErrors[i], '');
+    });
+    this.btnNext1.disabled = true;
+
+    // Step 2
+    [1, 2, 3, 4].forEach(i => {
+      this.pctInputs[i].value = '';
+      this.pctInputs[i].classList.remove('invalid');
+    });
+    this.pctLabels[1].textContent = 'Lawn';
+    this.pctLabels[2].textContent = 'Impervious';
+    this.pctLabels[3].textContent = 'Forest';
+    this.pctLabels[4].textContent = 'Other';
+    this.setFieldError(this.pctError, '');
+    this.renderGauge(0, this.calc.state);
+    this.areaInput.value = '';
+    this.areaInput.classList.remove('invalid');
+    this.areaUnit.value = 'ac';
+    this.setFieldError(this.areaError, '');
+    this.btnNext2.disabled = true;
+
+    // Step 3
+    this.precipInput.value = '';
+    this.precipInput.classList.remove('invalid');
+    this.setFieldError(this.precipError, '');
+    this.btnNext3.disabled = true;
+
+    // Step 4
+    this.resultCN.classList.add('hidden');
+    this.cnwtValue.textContent = '—';
+    this.cardS.classList.remove('unlocked');
+    this.btnCalcS.disabled = true;
+    this.resultS.classList.add('hidden');
+    this.sValue.textContent = '— inches';
+    this.btnNext4.disabled = true;
+
+    // Step 5
+    this.resultsDashboard.classList.add('hidden');
+    this.zeroNote.classList.add('hidden');
+    this.volumeUnitSelect.value = 'cuft';
+
+    this.goToStep(1);
+  }
+
+  /* =========================================================================
+     STEP NAVIGATION
+     ========================================================================= */
+  goToStep(stepNum) {
+    if (stepNum < 1 || stepNum > this.TOTAL_STEPS) return;
+
+    Object.values(this.steps).forEach(el => el.classList.remove('active'));
+    this.steps[stepNum].classList.add('active');
+    this.currentStep = stepNum;
+
+    if (stepNum === 5) this.renderSummary();
+
+    this.updateSidebar();
+    this.toggleSidebar(false); // auto-close on mobile after navigating
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  updateSidebar() {
+    this.stepItems.forEach(item => {
+      const target = Number(item.dataset.target);
+      item.classList.toggle('active', target === this.currentStep);
+      item.classList.toggle('completed', target < this.currentStep);
+    });
+
+    const pct = (this.currentStep / this.TOTAL_STEPS) * 100;
+    this.progressFill.style.width = `${pct}%`;
+    this.progressText.textContent = `Step ${this.currentStep} of ${this.TOTAL_STEPS}`;
+    this.mobileStep.textContent = `${this.currentStep} / ${this.TOTAL_STEPS}`;
+  }
+
+  /* ---------------- SMALL HELPERS ---------------- */
+  setFieldError(el, msg) { el.textContent = msg; }
+
+  round(num, decimals) {
+    const n = Number(num);
+    if (!Number.isFinite(n)) return num;
+    return n.toFixed(decimals);
+  }
+
+  formatNumber(num) {
+    const n = Number(num);
+    if (!Number.isFinite(n)) return '—';
+    if (Math.abs(n) >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    return n.toFixed(3);
+  }
+
+  subscript(i) {
+    const map = { 1: '₁', 2: '₂', 3: '₃', 4: '₄' };
+    return map[i] || i;
+  }
+}
+
+
+/* =========================================================================
+   BOOTSTRAP
+   ========================================================================= */
+document.addEventListener('DOMContentLoaded', () => {
+  window.stormwaterUI = new CalculatorUI();
+});
+
+</script>
+</body>
+</html>
